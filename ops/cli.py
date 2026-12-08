@@ -74,6 +74,19 @@ def spec_dependencies(spec: dict) -> dict:
     return {k: sorted(set(v)) for k, v in deps.items()}
 
 
+def with_signature(fqn: str, cfg: dict) -> str:
+    """Functions and procedures are granted by signature. Append the argument types from
+    routine_signatures in agentops.yml (keyed by object name) when the spec has none."""
+    if "(" in fqn:
+        return fqn
+    sigs = {k.upper(): v for k, v in (cfg.get("routine_signatures") or {}).items()}
+    sig = sigs.get(fqn.split(".")[-1].upper())
+    if sig is None:
+        raise ValueError(f"{fqn} needs argument types to be granted: add it under "
+                         f"routine_signatures in agentops.yml, e.g. {fqn.split('.')[-1]}: \"(VARCHAR)\"")
+    return fqn + sig
+
+
 def semantic_view_tables(sv: dict) -> list[tuple[str, str, str]]:
     out = []
     for t in sv.get("tables", []) or []:
@@ -179,10 +192,10 @@ def access_sql(cfg: dict, spec: dict, sv_docs: list[dict]) -> str:
         lines.append(f"GRANT USAGE ON CORTEX SEARCH SERVICE {tmpl(fqn, cfg)} TO ROLE {r};")
     for fqn in deps["functions"]:
         grant_container(fqn.split("(")[0])
-        lines.append(f"GRANT USAGE ON FUNCTION {tmpl(fqn, cfg)} TO ROLE {r};")
+        lines.append(f"GRANT USAGE ON FUNCTION {tmpl(with_signature(fqn, cfg), cfg)} TO ROLE {r};")
     for fqn in deps["procedures"]:
         grant_container(fqn.split("(")[0])
-        lines.append(f"GRANT USAGE ON PROCEDURE {tmpl(fqn, cfg)} TO ROLE {r};")
+        lines.append(f"GRANT USAGE ON PROCEDURE {tmpl(with_signature(fqn, cfg), cfg)} TO ROLE {r};")
 
     lines += ["", "-- The data behind the semantic views (their base tables)"]
     for sv in sv_docs:
@@ -288,7 +301,8 @@ def deployer_grants(cfg: dict, spec: dict) -> str:
                        f"TO ROLE {role} WITH GRANT OPTION;")
         for kind, key in (("FUNCTION", "functions"), ("PROCEDURE", "procedures")):
             for fqn in deps[key]:
-                out.append(f"GRANT USAGE ON {kind} {render_text(fqn, env, cfg)} TO ROLE {role} WITH GRANT OPTION;")
+                out.append(f"GRANT USAGE ON {kind} {render_text(with_signature(fqn, cfg), env, cfg)} "
+                           f"TO ROLE {role} WITH GRANT OPTION;")
     return "\n".join(out) + "\n"
 
 

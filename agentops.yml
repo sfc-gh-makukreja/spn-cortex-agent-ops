@@ -20,6 +20,12 @@ audiences:
   TEST: MKUKREJA
   PROD: MKUKREJA
 
+# Argument types for the functions and procedures the agent calls (Snowflake grants
+# on them by signature). Keyed by object name.
+routine_signatures:
+  RECOMPUTE_DTI: "(FLOAT, FLOAT, VARCHAR)"
+  WRITE_CREDIT_MEMO: "(VARCHAR, FLOAT, VARCHAR, VARCHAR, VARCHAR)"
+
 # Raw grant statements added to every audience role, for anything the
 # generator cannot see (use {env} for the environment).
 extra_grants: []
