@@ -17,8 +17,8 @@ data_databases:
 # Who uses the agent in each environment (optional). One Snowflake user per
 # audience; a role MY_AGENT_<ENV>_USER is created and granted to them.
 audiences:
-  TEST: UAT_USER
-  PROD: PROD_USER
+  TEST: MKUKREJA
+  PROD: MKUKREJA
 
 # Raw grant statements added to every audience role, for anything the
 # generator cannot see (use {env} for the environment).
