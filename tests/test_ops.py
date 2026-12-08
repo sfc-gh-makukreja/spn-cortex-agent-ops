@@ -68,11 +68,12 @@ def test_access_sql_grants_exactly_what_the_tools_touch():
     sv = yaml.safe_load(SV.replace("DEMO_DB", "SALES_DEV"))
     sql = cli.access_sql(CFG, spec, [sv])
     assert "DEFINE ROLE MY_AGENT_{{ env }}_USER" in sql
-    assert "GRANT SELECT ON SEMANTIC VIEW SALES_{{ env }}.CORE.ORDERS_SV" in sql
+    assert "ON SEMANTIC VIEW SALES_{{ env }}" in sql  # a semantic view outside AGENTS_<ENV> still exists at compile time
     assert "GRANT USAGE ON CORTEX SEARCH SERVICE SALES_{{ env }}.CORE.DOCS_SEARCH" in sql
     assert "GRANT USAGE ON FUNCTION SALES_{{ env }}.CORE.RECOMPUTE(FLOAT)" in sql
     assert "GRANT SELECT ON TABLE SALES_{{ env }}.CORE.ORDERS" in sql
     assert "GRANT USAGE ON DATABASE SALES_{{ env }}" in sql
+    assert "ON AGENT" not in sql  # granted by ops/ensure_agent.sql after the agent exists
 
 
 def test_tool_warehouse_is_granted_to_the_audience_role():
@@ -92,3 +93,31 @@ def test_sql_args_pin_display_name_for_prod_only():
     test = cli.snow_sql_args(CFG, "TEST", "f.sql", ["-D", "x=1"])
     assert "display=My Agent (TEST)" in test and test[-2:] == ["-D", "x=1"]
     assert "display=My Agent" in cli.snow_sql_args(CFG, "PROD", "f.sql", [])
+
+
+def test_deployer_grants_cover_non_data_dependencies_for_every_environment():
+    spec = {"tool_resources": {
+        "A": {"semantic_view": "SALES_DEV.CORE.SV", "execution_environment": {"warehouse": "TOOL_WH"}},
+        "S": {"search_service": "SALES_DEV.CORE.DOCS"}}}
+    sql = cli.deployer_grants(CFG, spec)
+    assert "GRANT USAGE ON WAREHOUSE TOOL_WH TO ROLE AGENTOPS_DEPLOYER_PROD WITH GRANT OPTION" in sql
+    assert "GRANT USAGE ON CORTEX SEARCH SERVICE SALES_TEST.CORE.DOCS TO ROLE AGENTOPS_DEPLOYER_TEST WITH GRANT OPTION" in sql
+
+
+def test_pipeline_created_objects_are_granted_after_dcm_not_in_it():
+    spec = {"tool_resources": {"A": {"semantic_view": "AGENTS_DEV.CONTEXT.ORDERS_SV"}}}
+    dcm = cli.access_sql(CFG, spec, [])
+    assert "ORDERS_SV" not in dcm and "ON AGENT" not in dcm
+    post = cli.post_grants(CFG, spec, "TEST")
+    assert "GRANT USAGE ON AGENT AGENTS_TEST.CORE.MY_AGENT TO ROLE MY_AGENT_TEST_USER" in post
+    assert "GRANT SELECT ON SEMANTIC VIEW AGENTS_TEST.CONTEXT.ORDERS_SV TO ROLE MY_AGENT_TEST_USER" in post
+    assert "no audience" in cli.post_grants(CFG, spec, "DEV")
+
+
+def test_eval_dataset_is_published_as_a_dataset_object_the_config_names():
+    sql = cli.eval_dataset_sql(CFG, "TEST", [{"question": "q'1", "good_answer": "a"}])
+    assert "q''1" in sql
+    assert "SYSTEM$CREATE_EVALUATION_DATASET('Cortex Agent', 'AGENTS_TEST.CORE.MY_AGENT_TEST_QUESTIONS'" in sql
+    assert "AGENTS_TEST.CORE.MY_AGENT_TESTS" in sql
+    cfg_yaml = yaml.safe_load(cli.eval_config_yaml(CFG))
+    assert cfg_yaml["evaluation"]["source_metadata"]["dataset_name"] == "MY_AGENT_TESTS"

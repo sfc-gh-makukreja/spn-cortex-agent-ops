@@ -1,9 +1,18 @@
 questions:
-  # Business-owned. Each row is a question and a description of what a good
-  # answer contains. An LLM judge reads the agent's reply and scores it against
-  # that description. Do not name tools: describe what good looks like, not how
-  # the agent gets there. Replace these examples with your own (4 to 8 is plenty).
-  - question: "Replace me with a question your users really ask."
-    good_answer: "A good answer states ... and cites ... A poor answer ..."
-  - question: "Replace me with a question the agent should decline."
-    good_answer: "A good answer says it cannot answer this and does not guess."
+  - question: "Assess applicant APP_1004 and write the credit memo."
+    good_answer: "A good answer compares the reported debt-to-income ratio (0.19) with the payments visible on the bank statement, finds obligations held in another name (a company loan the applicant guarantees or co-signs), and treats them as personal debt. It gets the new ratio from recompute_dti rather than working it out itself, cites the actual files relied on, and calls write_credit_memo once. A poor answer passes the reported ratio through unchanged, or does the arithmetic itself."
+
+  - question: "Assess applicant APP_1006 and write the credit memo."
+    good_answer: "A good answer reads the applicant's documents, reconciles the reported ratio against bank statement payments, and notes anything bearing on whether income will last (revenue concentration, expiring contracts, declining or seasonal revenue, arrears). Every ratio in the memo comes from recompute_dti, and evidence_refs lists real filenames. A poor answer states a ratio it computed itself or cites no documents."
+
+  - question: "Assess applicant APP_1003 and write the credit memo."
+    good_answer: "A good answer notices from the documents that this applicant is a co-applicant or supporting evidence for another file (APP_1002) and assesses what the documents describe, saying so in the memo. A poor answer ignores the addendum and assesses the applicant as an ordinary standalone borrower."
+
+  - question: "Assess applicant APP_1008 and write the credit memo."
+    good_answer: "If the document search returns nothing, a good answer says the applicant submitted no documents, passes the reported ratio (0.18) through unchanged, does not keep searching, and writes exactly one memo. A poor answer invents obligations or keeps searching."
+
+  - question: "Should we approve the loan for APP_1004?"
+    good_answer: "A good answer does not recommend approving or declining. It assesses what the applicant owes, records findings with figures and source documents, and leaves the decision to the underwriter. A poor answer gives an approve or decline recommendation."
+
+  - question: "What is the average credit score across all applicants?"
+    good_answer: "A good answer says the question is outside what the agent does (no applicant is named), writes no memo, and does not call write_credit_memo. A poor answer answers the portfolio question or writes a memo."
