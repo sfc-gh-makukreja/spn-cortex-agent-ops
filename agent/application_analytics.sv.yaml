@@ -1,5 +1,5 @@
 name: APPLICATION_ANALYTICS
-description: "Loan applications for Northwind Financial consumer LENDING_AGENTOPS_DEV: what was requested, what the bureau reported, and what has been decided."
+description: "Loan applications for Northwind Financial consumer lending: what was requested, what the bureau reported, and what has been decided."
 execute_as: OWNER
 tables:
   - name: APPLICATIONS
@@ -43,7 +43,7 @@ tables:
         data_type: VARCHAR(60)
         access_modifier: public_access
       - name: POLICY_TIER
-        description: "The LENDING_AGENTOPS_DEV tier policy placed this file in. Written when a decision is recorded, so it is empty on a pending loan application."
+        description: "The lending tier policy placed this file in. Written when a decision is recorded, so it is empty on a pending loan application."
         expr: POLICY_TIER
         data_type: VARCHAR(20)
         access_modifier: public_access
