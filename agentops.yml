@@ -31,7 +31,7 @@ snowflake:
   dcm_schema: PROJECTS
 
 github:
-  repo: OWNER/REPO                     # filled in by the setup-cicd skill
+  repo: sfc-gh-makukreja/spn-cortex-agent-ops   # filled in by the setup-cicd skill
   approvers:
-    test: ""                           # GitHub team or user that approves the test gate
-    prod: ""                           # GitHub team or user that approves the prod gate (the business)
+    test: sfc-gh-makukreja             # GitHub team or user that approves the test gate
+    prod: sfc-gh-makukreja             # GitHub team or user that approves the prod gate (the business)
