@@ -104,6 +104,19 @@ def test_deployer_grants_cover_non_data_dependencies_for_every_environment():
     assert "GRANT USAGE ON CORTEX SEARCH SERVICE SALES_TEST.CORE.DOCS TO ROLE AGENTOPS_DEPLOYER_TEST WITH GRANT OPTION" in sql
 
 
+def test_functions_and_procedures_are_granted_by_signature():
+    import pytest
+    spec = {"tool_resources": {
+        "F": {"type": "function", "identifier": "SALES_DEV.CORE.CALC"},
+        "P": {"type": "procedure", "identifier": "SALES_DEV.CORE.WRITE_IT"}}}
+    cfg = {**CFG, "routine_signatures": {"calc": "(FLOAT, VARCHAR)", "WRITE_IT": "(VARCHAR)"}}
+    sql = cli.deployer_grants(cfg, spec)
+    assert "GRANT USAGE ON FUNCTION SALES_TEST.CORE.CALC(FLOAT, VARCHAR) TO ROLE AGENTOPS_DEPLOYER_TEST" in sql
+    assert "GRANT USAGE ON PROCEDURE SALES_PROD.CORE.WRITE_IT(VARCHAR) TO ROLE AGENTOPS_DEPLOYER_PROD" in sql
+    with pytest.raises(ValueError, match="routine_signatures"):
+        cli.deployer_grants(CFG, spec)
+
+
 def test_pipeline_created_objects_are_granted_after_dcm_not_in_it():
     spec = {"tool_resources": {"A": {"semantic_view": "AGENTS_DEV.CONTEXT.ORDERS_SV"}}}
     dcm = cli.access_sql(CFG, spec, [])
