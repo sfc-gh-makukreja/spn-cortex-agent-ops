@@ -1,0 +1,114 @@
+name: APPLICATION_ANALYTICS
+description: "Loan applications for Northwind Financial consumer LENDING_AGENTOPS_DEV: what was requested, what the bureau reported, and what has been decided."
+execute_as: OWNER
+tables:
+  - name: APPLICATIONS
+    description: "One row per loan application: what the applicant declared at intake, what the credit bureau returned, and the decision if one has been recorded."
+    base_table:
+      database: LENDING_AGENTOPS_DEV
+      schema: LOANS
+      table: APPLICATIONS
+    primary_key:
+      columns:
+        - APPLICANT_ID
+    dimensions:
+      - name: APPLICANT_ID
+        description: "Unique applicant identifier, for example APP_1004."
+        expr: APPLICANT_ID
+        data_type: VARCHAR(20)
+        access_modifier: public_access
+      - name: APPLICATION_DATE
+        description: Date the loan application was submitted.
+        expr: APPLICATION_DATE
+        data_type: DATE
+        access_modifier: public_access
+      - name: EMPLOYMENT_STATUS
+        description: "employed, self-employed or unemployed. Self-employed income is evidenced by business records rather than payroll, so it takes more work to verify."
+        expr: EMPLOYMENT_STATUS
+        data_type: VARCHAR(30)
+        access_modifier: public_access
+      - name: FIRST_NAME
+        description: Applicant given name.
+        expr: FIRST_NAME
+        data_type: VARCHAR(100)
+        access_modifier: public_access
+      - name: LAST_NAME
+        description: Applicant family name.
+        expr: LAST_NAME
+        data_type: VARCHAR(100)
+        access_modifier: public_access
+      - name: LOAN_PURPOSE
+        description: What the applicant intends to use the money for.
+        expr: LOAN_PURPOSE
+        data_type: VARCHAR(60)
+        access_modifier: public_access
+      - name: POLICY_TIER
+        description: "The LENDING_AGENTOPS_DEV tier policy placed this file in. Written when a decision is recorded, so it is empty on a pending loan application."
+        expr: POLICY_TIER
+        data_type: VARCHAR(20)
+        access_modifier: public_access
+      - name: STATUS
+        description: "Where the loan application has got to: PENDING until something decides it, then APPROVED, DECLINED or ESCALATED. This is the only column that says whether a file is still waiting."
+        expr: STATUS
+        data_type: VARCHAR(20)
+        access_modifier: public_access
+    facts:
+      - name: ANNUAL_INCOME
+        description: Gross annual income as declared by the applicant.
+        expr: ANNUAL_INCOME
+        data_type: "NUMBER(12,2)"
+        access_modifier: public_access
+      - name: APPROVED_AMOUNT
+        description: "Principal actually approved. Zero on a declined file, and empty while a loan application is still pending."
+        expr: APPROVED_AMOUNT
+        data_type: "NUMBER(12,2)"
+        access_modifier: public_access
+      - name: CREDIT_SCORE
+        description: Consumer credit score returned by the credit bureau.
+        expr: CREDIT_SCORE
+        data_type: "NUMBER(38,0)"
+        access_modifier: public_access
+      - name: DEBT_TO_INCOME_RATIO
+        description: Monthly debt obligations divided by gross monthly income.
+        expr: DEBT_TO_INCOME_RATIO
+        data_type: FLOAT
+        access_modifier: public_access
+      - name: REQUESTED_AMOUNT
+        description: Loan principal the applicant asked for.
+        expr: REQUESTED_AMOUNT
+        data_type: "NUMBER(12,2)"
+        access_modifier: public_access
+      - name: YEARS_EMPLOYED
+        description: Years in current employment or self-employment.
+        expr: YEARS_EMPLOYED
+        data_type: "NUMBER(38,0)"
+        access_modifier: public_access
+    metrics:
+      - name: APPLICATION_COUNT
+        description: Number of loan applications.
+        expr: COUNT(applications.applicant_id)
+        access_modifier: public_access
+      - name: AVG_ANNUAL_INCOME
+        description: Average declared annual income.
+        expr: AVG(applications.annual_income)
+        access_modifier: public_access
+      - name: AVG_CREDIT_SCORE
+        description: Average credit score.
+        expr: AVG(applications.credit_score)
+        access_modifier: public_access
+      - name: AVG_REPORTED_DTI
+        description: Average debt-to-income ratio as reported at intake.
+        expr: AVG(applications.debt_to_income_ratio)
+        access_modifier: public_access
+      - name: AVG_REQUESTED
+        description: Average principal requested.
+        expr: AVG(applications.requested_amount)
+        access_modifier: public_access
+      - name: TOTAL_APPROVED
+        description: Total principal this bank has approved.
+        expr: SUM(applications.approved_amount)
+        access_modifier: public_access
+      - name: TOTAL_REQUESTED
+        description: Total principal requested.
+        expr: SUM(applications.requested_amount)
+        access_modifier: public_access

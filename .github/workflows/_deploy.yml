@@ -1,13 +1,14 @@
 # Deploys one environment: DCM (agent home, stages, audience roles), the semantic
 # views, then a new agent version. Test (UAT) also scores the version and puts the
 # report on the run page for the business, then promotes. Prod promotes and tags the
-# release. Permissions come from the caller: only prod can write.
+# release. Dev (run by hand) does the deploy and the promote only. Permissions come
+# from the caller: only prod can write.
 name: Deploy environment
 
 on:
   workflow_call:
     inputs:
-      environment: { required: true, type: string }   # test | prod
+      environment: { required: true, type: string }   # dev | test | prod
 
 defaults:
   run:
@@ -51,6 +52,19 @@ jobs:
             snow sql -x --enable-templating NONE -f "$RUNNER_TEMP/sv.sql"
           done
 
+      # DCM cannot define or grant on an agent, so the pipeline creates it the first
+      # time (and pins its default), then lets the audience role use it.
+      - name: Ensure the agent exists
+        run: |
+          ops sql "$TARGET" ops/ensure_agent.sql
+
+      # DCM only grants on objects that exist when it compiles, so the audience role
+      # gets the agent and its semantic views here, after both are created.
+      - name: Grant the audience role access
+        run: |
+          ops post-grants "${TARGET^^}" > "$RUNNER_TEMP/post_grants.sql"
+          snow sql -x --enable-templating NONE -f "$RUNNER_TEMP/post_grants.sql"
+
       - name: Add agent version
         run: |
           subject=$(git log -1 --format=%s)
@@ -70,13 +84,14 @@ jobs:
           ops eval-config > "$RUNNER_TEMP/eval_config.yaml"
 
       - name: Evaluate
+        id: evaluate
         if: inputs.environment == 'test'
         run: |
           ops sql "$TARGET" ops/evaluate.sql -D run="${TARGET^^}-${LABEL::7}-${GITHUB_RUN_ATTEMPT}" \
             -D config="$RUNNER_TEMP/eval_config.yaml"
 
       - name: Evaluation report
-        if: inputs.environment == 'test' && !cancelled()
+        if: inputs.environment == 'test' && (success() || steps.evaluate.conclusion == 'failure')
         run: |
           ops sql "$TARGET" ops/eval_report.sql -D run="${TARGET^^}-${LABEL::7}-${GITHUB_RUN_ATTEMPT}" \
             --format json | jq -r '.[-1].REPORT' > "$RUNNER_TEMP/report.md"
