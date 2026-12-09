@@ -7,3 +7,4 @@ __pycache__/
 dcm/out/
 cortex_project/
 .snowflake/
+.scai
