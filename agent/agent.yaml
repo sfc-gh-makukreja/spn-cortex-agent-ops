@@ -64,6 +64,10 @@ instructions:
     - Assess only the applicant named in the request.
     - Otherwise finish with exactly one call to write_credit_memo.
       evidence_refs names the actual files you relied on.
+  sample_questions:
+    - question: "Assess the credit risk for applicant APP_1004 and reconcile the reported debt-to-income ratio against their bank statement."
+    - question: "Does applicant APP_1002 have any obligations that the credit bureau did not see? Write the credit memo."
+    - question: "Write a credit memo for APP_1005, including anything that affects whether their income will last."
 tools:
   - tool_spec:
       type: "cortex_analyst_text_to_sql"
